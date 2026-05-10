@@ -1,0 +1,9 @@
+*.iso
+*.img
+*.vdi
+yupoong-builds/
+*.log
+__pycache__/
+.env
+*.retry
+.vault_pass

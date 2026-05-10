@@ -1,0 +1,110 @@
+# Yupoong identity, sync stuff, firstrun
+# Silas Eacret, 8th May 2026
+
+- name: Write Yupoong os-release
+  ansible.builtin.copy:
+    dest: /etc/os-release
+    mode: "0644"
+    content: |
+      NAME="Yupoong Linux"
+      VERSION="{{ yupoong.version }} ({{ yupoong.codename }})"
+      ID=yupoong
+      ID_LIKE=fedora
+      VERSION_ID={{ yupoong.version }}
+      PRETTY_NAME="Yupoong Linux {{ yupoong.version }} "
+      ANSI_COLOR="0;38;2;137;180;250"
+      HOME_URL="{{ yupoong.repo_url }}"
+      LOGO=yupoong
+  tags: [base, branding, bootstrap]
+
+- name: Install yupoong-sync wrapper thing
+  ansible.builtin.copy:
+    dest: /usr/bin/yupoong-sync
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # pull/apply yupoong configuration from my repo in a nice script
+      set -euo pipefail
+      exec ansible-pull -U "{{ yupoong.repo_url }}" -d "{{ yupoong.repo_path }}" -i ansible/inventory/localhost.yml --connection=local ansible/site.yml "$@"
+  tags: [base, bootstrap]
+
+- name: Make the systemd thing for running yupoong-sync
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/yupoong-sync.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Yupoong sync thing I cobbled together (use ansible-pull)
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/bin/yupoong-sync
+      StandardOutput=journal
+      StandardError=journal
+  tags: [base, bootstrap]
+
+- name: Make the systemd yupoong-sync weekly timer crap work
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/yupoong-sync.timer
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Run yupoong-sync weekly
+
+      [Timer]
+      OnCalendar=weekly
+      Persistent=true
+      RandomizedDelaySec=1h
+
+      [Install]
+      WantedBy=timers.target
+  tags: [base, bootstrap]
+
+- name: Create Yupoong firstrun script
+  ansible.builtin.copy:
+    dest: /usr/bin/yupoong-firstrun
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # Firstrun interactive setup script for Yupoong. you can rerun this safely if it breaks also (it broke for me like a thousand times until I fixed it)
+      # Silas Eacret, 9 May 2026
+      set -euo pipefail
+
+      MARKER=/var/lib/yupoong/firstrun.done
+      mkdir -p "$(dirname "$MARKER")"
+      if [[ -f "$MARKER" ]]; then
+        echo "Yupoong firstrun has already been run. You can rerun individual steps with --step <step_whatever>."
+        exit 0
+      fi
+
+      echo "Welcome to Yupoong Linux {{ yupoong.version }}."
+      echo "Firstrun setup will be added in version 0.2. This just doesn't do anything right now. Sorry."
+      # TODO: make the setup script
+      touch "$MARKER"
+  tags: [base, firstrun, bootstrap]
+
+- name: Create yupoong-firstrun systemd service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/yupoong-firstrun.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Yupoong firstrun setup
+      After=graphical.target
+      ConditionPathExists=!/var/lib/yupoong/firstrun.done
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/bin/yupoong-firstrun
+      RemainAfterExit=true
+
+      [Install]
+      WantedBy=multi-user.target
+  tags: [base, firstrun, bootstrap]
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  tags: [base, bootstrap]

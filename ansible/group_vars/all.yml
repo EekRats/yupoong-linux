@@ -1,0 +1,41 @@
+# all the yupoong global variables
+# Silas Eacret, 9th May 2026
+
+yupoong:
+  version: "0.1"
+  codename: "sixpanel"
+  user: "silas"
+  repo_url: "https://github.com/eekrats/yupoong-linux"
+  repo_path: "/opt/yupoong"
+  cache_path: "/var/cache/yupoong"
+  vault_url: "https://sepulchre.silaseacret.com"
+  metalcore_host: "metalcore.silaseacret.com"
+  ssh_port: 50022
+
+palette:
+  name: "yupoong-poimandres"
+  bg: "#0d0e11"
+  bg_alt: "#1b1e28"
+  surface: "#232631"
+  fg: "#e8e3d5"
+  fg_dim: "#a6accd"
+  border: "#303340"
+  accent: "#5de4c7"
+  accent_2: "#d0679d"
+  ok: "#a6dd89"
+  warn: "#fffac2"
+  err: "#e58d78"
+  black: "#303340"
+  red: "#e58d78"
+  green: "#a6dd89"
+  yellow: "#fffac2"
+  blue: "#91b4d5"
+  magenta: "#d0679d"
+  cyan: "#5de4c7"
+  white: "#e8e3d5"
+
+fonts:
+  mono: "JetBrainsMono Nerd Font"
+  mono_size: 11
+  ui: "Inter"
+  ui_size: 11
